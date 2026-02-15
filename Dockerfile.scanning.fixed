@@ -1,4 +1,4 @@
-FROM golang:1.24-bookworm
+FROM golang:1.26-bookworm
 
 ENV PATH="/go/bin:${PATH}"
 ENV DEBIAN_FRONTEND=noninteractive
