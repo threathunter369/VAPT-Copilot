@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Results - Bug Bounty Platform{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center justify-between">
+        <h1 class="text-3xl font-bold text-white flex items-center">
+            <i class="fas fa-chart-bar mr-3 text-blue-500"></i>
+            Scan Results
+        </h1>
+        <button onclick="exportResults()" class="btn-secondary">
+            <i class="fas fa-download mr-2"></i>
+            Export Results
+        </button>
+    </div>
+
+    {% if results %}
+    <div class="space-y-4">
+        {% for scan_id, result in results.items() %}
+        <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-3">
+                    <div class="flex items-center space-x-2">
+                        {% if result.tool == 'Subfinder' %}
+                            <i class="fas fa-sitemap text-blue-500"></i>
+                        {% elif result.tool == 'httpx' %}
+                            <i class="fas fa-globe text-green-500"></i>
+                        {% elif result.tool == 'Naabu' %}
+                            <i class="fas fa-network-wired text-purple-500"></i>
+                        {% elif result.tool == 'Nuclei' %}
+                            <i class="fas fa-atom text-green-500"></i>
+                        {% elif result.tool == 'SQLMap' %}
+                            <i class="fas fa-database text-red-500"></i>
+                        {% elif result.tool == 'XSStrike' %}
+                            <i class="fas fa-code text-yellow-500"></i>
+                        {% else %}
+                            <i class="fas fa-cog text-gray-500"></i>
+                        {% endif %}
+                        <h3 class="text-lg font-semibold">{{ result.tool }}</h3>
+                    </div>
+                    <div class="text-sm text-gray-400">
+                        {{ result.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    {% if result.status == 'completed' %}
+                        <span class="bg-green-600 text-xs px-2 py-1 rounded">Completed</span>
+                    {% elif result.status == 'error' %}
+                        <span class="bg-red-600 text-xs px-2 py-1 rounded">Error</span>
+                    {% elif result.status == 'timeout' %}
+                        <span class="bg-yellow-600 text-xs px-2 py-1 rounded">Timeout</span>
+                    {% endif %}
+                    <button onclick="toggleResult('{{ scan_id }}')" class="text-blue-400 hover:text-blue-300">
+                        <i class="fas fa-chevron-down" id="icon-{{ scan_id }}"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <span class="text-sm text-gray-400">Command:</span>
+                <code class="bg-gray-900 text-green-400 px-2 py-1 rounded text-sm ml-2">{{ result.command }}</code>
+            </div>
+
+            <div id="result-{{ scan_id }}" class="hidden">
+                {% if result.output %}
+                <div class="mb-4">
+                    <h4 class="text-sm font-semibold text-gray-300 mb-2">Output:</h4>
+                    <pre class="bg-gray-900 text-green-400 p-3 rounded text-sm overflow-x-auto max-h-96 overflow-y-auto">{{ result.output }}</pre>
+                </div>
+                {% endif %}
+
+                {% if result.error %}
+                <div class="mb-4">
+                    <h4 class="text-sm font-semibold text-red-400 mb-2">Error:</h4>
+                    <pre class="bg-gray-900 text-red-400 p-3 rounded text-sm overflow-x-auto">{{ result.error }}</pre>
+                </div>
+                {% endif %}
+
+                <div class="flex items-center justify-between text-sm text-gray-400">
+                    <span>Return Code: {{ result.return_code }}</span>
+                    <div class="space-x-2">
+                        <button onclick="copyResult('{{ scan_id }}')" class="text-blue-400 hover:text-blue-300">
+                            <i class="fas fa-copy mr-1"></i>Copy
+                        </button>
+                        <button onclick="saveResult('{{ scan_id }}')" class="text-green-400 hover:text-green-300">
+                            <i class="fas fa-save mr-1"></i>Save
+                        </button>
+                        <button onclick="deleteResult('{{ scan_id }}')" class="text-red-400 hover:text-red-300">
+                            <i class="fas fa-trash mr-1"></i>Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-12">
+        <i class="fas fa-search text-6xl text-gray-600 mb-4"></i>
+        <h3 class="text-xl font-semibold text-gray-400 mb-2">No Results Found</h3>
+        <p class="text-gray-500 mb-6">Start running scans to see results here</p>
+        <a href="{{ url_for('recon') }}" class="btn-primary">
+            <i class="fas fa-play mr-2"></i>
+            Start Your First Scan
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function toggleResult(scanId) {
+    const resultDiv = document.getElementById(`result-${scanId}`);
+    const icon = document.getElementById(`icon-${scanId}`);
+    
+    if (resultDiv.classList.contains('hidden')) {
+        resultDiv.classList.remove('hidden');
+        icon.classList.remove('fa-chevron-down');
+        icon.classList.add('fa-chevron-up');
+    } else {
+        resultDiv.classList.add('hidden');
+        icon.classList.remove('fa-chevron-up');
+        icon.classList.add('fa-chevron-down');
+    }
+}
+
+function copyResult(scanId) {
+    fetch(`/api/scan/result/${scanId}`)
+        .then(response => response.json())
+        .then(data => {
+            const text = `Tool: ${data.tool}\nCommand: ${data.command}\nOutput:\n${data.output}\nError:\n${data.error}`;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Result copied to clipboard!');
+            });
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error copying result');
+        });
+}
+
+function saveResult(scanId) {
+    fetch(`/api/scan/result/${scanId}`)
+        .then(response => response.json())
+        .then(data => {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${data.tool}_${scanId}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error saving result');
+        });
+}
+
+function deleteResult(scanId) {
+    if (confirm('Are you sure you want to delete this result?')) {
+        // Implementation for deleting results would go here
+        alert('Delete functionality coming soon!');
+    }
+}
+
+function exportResults() {
+    const results = {{ results|tojson }};
+    const blob = new Blob([JSON.stringify(results, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bugbounty_results_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

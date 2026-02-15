@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Reconnaissance - Bug Bounty Platform{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <h1 class="text-3xl font-bold text-white flex items-center">
+        <i class="fas fa-search mr-3 text-blue-500"></i>
+        Reconnaissance Tools
+    </h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Subfinder -->
+        <div class="tool-card" x-data="{ target: '', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-sitemap text-2xl text-blue-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">Subfinder</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Fast passive subdomain enumeration tool</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <button @click="runTool('subfinder', {target: target})" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run Subfinder'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- httpx -->
+        <div class="tool-card" x-data="{ target: '', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-globe text-2xl text-green-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">httpx</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Fast and multi-purpose HTTP toolkit</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="https://example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <button @click="runTool('httpx', {target: target})" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run httpx'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Naabu -->
+        <div class="tool-card" x-data="{ target: '', ports: 'top-1000', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-network-wired text-2xl text-purple-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">Naabu</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Fast port scanner written in Go</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <select x-model="ports" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    <option value="top-1000">Top 1000 ports</option>
+                    <option value="1-65535">All ports</option>
+                    <option value="80,443,8080,8443">Common web ports</option>
+                </select>
+                <button @click="runTool('naabu', {target: target, ports: ports})" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run Naabu'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- GAU -->
+        <div class="tool-card" x-data="{ target: '', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-link text-2xl text-yellow-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">GAU</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Fetch known URLs from AlienVault's Open Threat Exchange, the Wayback Machine, and Common Crawl</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <button @click="runTool('gau', {target: target})" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run GAU'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Waybackurls -->
+        <div class="tool-card" x-data="{ target: '', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-history text-2xl text-indigo-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">Waybackurls</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Fetch all the URLs that the Wayback Machine knows about for a domain</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <button @click="runTool('waybackurls', {target: target})" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run Waybackurls'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Katana -->
+        <div class="tool-card" x-data="{ target: '', depth: '2', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-spider text-2xl text-red-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">Katana</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Next-generation crawling and spidering framework</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="https://example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <select x-model="depth" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    <option value="1">Depth 1</option>
+                    <option value="2">Depth 2</option>
+                    <option value="3">Depth 3</option>
+                    <option value="5">Depth 5</option>
+                </select>
+                <button @click="runTool('katana', {target: target, depth: depth})" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run Katana'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function runTool(tool, params) {
+    fetch(`/api/scan/${tool}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(params)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.scan_id) {
+            alert(`${tool} scan started! Scan ID: ${data.scan_id}`);
+            // Redirect to dashboard to monitor progress
+            window.location.href = '/';
+        } else {
+            alert('Error starting scan: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error starting scan');
+    });
+}
+</script>
+{% endblock %}

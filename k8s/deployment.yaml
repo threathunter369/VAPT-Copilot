@@ -1,0 +1,486 @@
+# Kubernetes manifests for VAPTCopilot Enterprise SaaS Platform
+# Supports horizontal auto-scaling and multi-region deployment
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vapt-platform
+  labels:
+    name: vapt-platform
+    tier: production
+---
+# ConfigMap for application configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vapt-config
+  namespace: vapt-platform
+data:
+  NODE_ENV: "production"
+  NEXT_PUBLIC_APP_URL: "https://app.vaptcopilot.com"
+  REDIS_URL: "redis://redis:6379"
+  S3_ENDPOINT: "https://s3.amazonaws.com"
+  S3_BUCKET_NAME: "vapt-evidence"
+  S3_REGION: "us-east-1"
+  SCANNER_IMAGE: "vapt-scanner:latest"
+  WORKER_MAX_CONCURRENT_JOBS: "5"
+---
+# Secrets (managed via external secrets operator or Vault)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vapt-secrets
+  namespace: vapt-platform
+type: Opaque
+stringData:
+  # These should be populated from Vault/AWS Secrets Manager
+  STRIPE_SECRET_KEY: ""
+  STRIPE_WEBHOOK_SECRET: ""
+  STRIPE_PRO_PRICE_ID: ""
+  STRIPE_ENTERPRISE_PRICE_ID: ""
+  FIREBASE_SERVICE_ACCOUNT: ""
+  S3_ACCESS_KEY_ID: ""
+  S3_SECRET_ACCESS_KEY: ""
+---
+# Redis for message queue
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: vapt-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          ports:
+            - containerPort: 6379
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+      volumes:
+        - name: redis-data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: vapt-platform
+spec:
+  selector:
+    app: redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+---
+# API/Web Frontend Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vapt-web
+  namespace: vapt-platform
+  labels:
+    app: vapt-web
+    tier: frontend
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: vapt-web
+  template:
+    metadata:
+      labels:
+        app: vapt-web
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: web
+          image: vaptcopilot/web:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: vapt-config
+            - secretRef:
+                name: vapt-secrets
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+---
+# Web Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: vapt-web
+  namespace: vapt-platform
+spec:
+  selector:
+    app: vapt-web
+  ports:
+    - port: 80
+      targetPort: 3000
+  type: ClusterIP
+---
+# Horizontal Pod Autoscaler for Web
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: vapt-web-hpa
+  namespace: vapt-platform
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vapt-web
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 10
+          periodSeconds: 60
+---
+# Scan Worker Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vapt-worker
+  namespace: vapt-platform
+  labels:
+    app: vapt-worker
+    tier: worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: vapt-worker
+  template:
+    metadata:
+      labels:
+        app: vapt-worker
+    spec:
+      serviceAccountName: vapt-worker
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: worker
+          image: vaptcopilot/worker:latest
+          imagePullPolicy: Always
+          envFrom:
+            - configMapRef:
+                name: vapt-config
+            - secretRef:
+                name: vapt-secrets
+          env:
+            - name: WORKER_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: MAX_CONCURRENT_JOBS
+              value: "5"
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "500m"
+            limits:
+              memory: "4Gi"
+              cpu: "2000m"
+          volumeMounts:
+            - name: scan-output
+              mountPath: /scan-output
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: scan-output
+          emptyDir: {}
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+            type: Socket
+---
+# Service Account for Workers (needed for Docker access)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vapt-worker
+  namespace: vapt-platform
+---
+# Horizontal Pod Autoscaler for Workers (based on queue depth)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: vapt-worker-hpa
+  namespace: vapt-platform
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vapt-worker
+  minReplicas: 2
+  maxReplicas: 50
+  metrics:
+    - type: Pods
+      pods:
+        metric:
+          name: bullmq_queue_depth
+        target:
+          type: AverageValue
+          averageValue: "10"
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Pods
+          value: 5
+          periodSeconds: 60
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 120
+---
+# Custom Metrics for Queue Depth (requires Prometheus Adapter)
+apiVersion: v1
+kind: Service
+metadata:
+  name: vapt-metrics
+  namespace: vapt-platform
+  labels:
+    app: vapt-metrics
+spec:
+  selector:
+    app: vapt-worker
+  ports:
+    - port: 9090
+      name: metrics
+---
+# Ingress Configuration
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vapt-ingress
+  namespace: vapt-platform
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+spec:
+  tls:
+    - hosts:
+        - app.vaptcopilot.com
+        - api.vaptcopilot.com
+      secretName: vapt-tls
+  rules:
+    - host: app.vaptcopilot.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vapt-web
+                port:
+                  number: 80
+    - host: api.vaptcopilot.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vapt-web
+                port:
+                  number: 80
+---
+# Network Policies for Security Isolation
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vapt-web-network-policy
+  namespace: vapt-platform
+spec:
+  podSelector:
+    matchLabels:
+      app: vapt-web
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 3000
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to: []
+      ports:
+        - protocol: TCP
+          port: 443  # HTTPS only
+        - protocol: TCP
+          port: 53   # DNS
+        - protocol: UDP
+          port: 53   # DNS
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vapt-worker-network-policy
+  namespace: vapt-platform
+spec:
+  podSelector:
+    matchLabels:
+      app: vapt-worker
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to: []  # Scan workers need internet access for scanning
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 53
+        - protocol: UDP
+          port: 53
+---
+# Pod Disruption Budget for High Availability
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vapt-web-pdb
+  namespace: vapt-platform
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: vapt-web
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vapt-worker-pdb
+  namespace: vapt-platform
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: vapt-worker
+---
+# CronJob for evidence cleanup
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: evidence-cleanup
+  namespace: vapt-platform
+spec:
+  schedule: "0 2 * * *"  # Daily at 2 AM
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup
+              image: vaptcopilot/web:latest
+              command:
+                - node
+                - -e
+                - require("./lib/evidence-storage").EvidenceStorage.cleanupExpiredEvidence()
+              envFrom:
+                - configMapRef:
+                    name: vapt-config
+                - secretRef:
+                    name: vapt-secrets

@@ -1,0 +1,85 @@
+#######################################
+# Python
+#######################################
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.db
+
+#######################################
+# Node / pnpm
+#######################################
+node_modules/
+.pnpm-store/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+#######################################
+# Next.js
+#######################################
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+#######################################
+# Firebase
+#######################################
+.firebase/
+.firebase/*
+firebase-debug.log
+
+#######################################
+# Environment variables
+#######################################
+.env
+.env.*
+.env.local
+.env.development
+.env.production
+
+#######################################
+# Vercel
+#######################################
+.vercel/
+
+#######################################
+# Security - NEVER COMMIT
+#######################################
+firebase-service-account.json
+*-firebase-adminsdk-*.json
+serviceAccountKey.json
+*.pem
+*.key
+*.cert
+*.p12
+.secrets/
+secrets.json
+credentials.json
+
+#######################################
+# Logs & Results
+#######################################
+logs/
+results/
+*.log
+
+#######################################
+# Backups
+#######################################
+backups/
+*.backup
+*.bak
+
+#######################################
+# OS files
+#######################################
+.DS_Store
+Thumbs.db
+

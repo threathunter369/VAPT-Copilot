@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BugBounty Pro - Advanced Vulnerability Assessment Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .hero-pattern {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 bg-gray-900/95 backdrop-blur-sm border-b border-gray-800" x-data="{ mobileMenuOpen: false, user: null }" x-init="checkAuthState()">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="#" class="flex items-center space-x-2">
+                        <i class="fas fa-bug text-red-500 text-2xl"></i>
+                        <span class="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">BugBounty Pro</span>
+                    </a>
+                </div>
+                
+                <!-- Desktop Navigation -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#features" class="text-gray-300 hover:text-white transition-colors">Features</a>
+                    <a href="#tools" class="text-gray-300 hover:text-white transition-colors">Tools</a>
+                    <a href="#owasp" class="text-gray-300 hover:text-white transition-colors">OWASP Top 10</a>
+                    <a href="#pricing" class="text-gray-300 hover:text-white transition-colors">Pricing</a>
+                    
+                    <div x-show="!user" class="flex items-center space-x-4">
+                        <button @click="showLoginModal = true" class="text-gray-300 hover:text-white transition-colors">Login</button>
+                        <button @click="showRegisterModal = true" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors">Sign Up</button>
+                    </div>
+                    
+                    <div x-show="user" class="flex items-center space-x-4">
+                        <span x-text="user?.email" class="text-gray-300"></span>
+                        <a href="/dashboard" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg transition-colors">Dashboard</a>
+                        <button @click="logout()" class="text-gray-300 hover:text-white transition-colors">Logout</button>
+                    </div>
+                </div>
+                
+                <!-- Mobile menu button -->
+                <div class="md:hidden flex items-center">
+                    <button @click="mobileMenuOpen = !mobileMenuOpen" class="text-gray-300 hover:text-white">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Navigation -->
+        <div x-show="mobileMenuOpen" class="md:hidden bg-gray-800 border-t border-gray-700">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <a href="#features" class="block px-3 py-2 text-gray-300 hover:text-white">Features</a>
+                <a href="#tools" class="block px-3 py-2 text-gray-300 hover:text-white">Tools</a>
+                <a href="#owasp" class="block px-3 py-2 text-gray-300 hover:text-white">OWASP Top 10</a>
+                <a href="#pricing" class="block px-3 py-2 text-gray-300 hover:text-white">Pricing</a>
+                <div x-show="!user" class="border-t border-gray-700 pt-2">
+                    <button @click="showLoginModal = true" class="block w-full text-left px-3 py-2 text-gray-300 hover:text-white">Login</button>
+                    <button @click="showRegisterModal = true" class="block w-full text-left px-3 py-2 text-blue-400 hover:text-blue-300">Sign Up</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="gradient-bg hero-pattern pt-20 pb-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="max-w-4xl mx-auto">
+                <h1 class="text-5xl md:text-7xl font-bold mb-6 leading-tight">
+                    Advanced <span class="text-yellow-400">Bug Bounty</span> & 
+                    <span class="text-green-400">Penetration Testing</span> Platform
+                </h1>
+                <p class="text-xl md:text-2xl text-gray-200 mb-8 leading-relaxed">
+                    Comprehensive vulnerability assessment toolkit with 30+ integrated tools, 
+                    OWASP Top 10 coverage, and automated reporting for ethical hackers and security professionals.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                    <button @click="showRegisterModal = true" class="bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-8 rounded-lg text-lg transition-all transform hover:scale-105">
+                        <i class="fas fa-rocket mr-2"></i>
+                        Start Free Trial
+                    </button>
+                    <a href="#demo" class="border-2 border-white text-white hover:bg-white hover:text-gray-900 font-bold py-4 px-8 rounded-lg text-lg transition-all">
+                        <i class="fas fa-play mr-2"></i>
+                        Watch Demo
+                    </a>
+                </div>
+                <div class="mt-8 flex justify-center items-center space-x-8 text-sm text-gray-300">
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle text-green-400 mr-2"></i>
+                        30+ Security Tools
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle text-green-400 mr-2"></i>
+                        OWASP Top 10 Coverage
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle text-green-400 mr-2"></i>
+                        Real-time Monitoring
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 bg-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4">Powerful Features for Security Professionals</h2>
+                <p class="text-xl text-gray-400 max-w-3xl mx-auto">
+                    Everything you need for comprehensive vulnerability assessments and penetration testing
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Feature Cards -->
+                <div class="bg-gray-900 rounded-xl p-6 card-hover">
+                    <div class="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-search text-white text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Advanced Reconnaissance</h3>
+                    <p class="text-gray-400">Comprehensive subdomain enumeration, port scanning, and asset discovery with tools like Subfinder, Naabu, and httpx.</p>
+                </div>
+                
+                <div class="bg-gray-900 rounded-xl p-6 card-hover">
+                    <div class="w-12 h-12 bg-green-600 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-shield-alt text-white text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Vulnerability Scanning</h3>
+                    <p class="text-gray-400">Automated vulnerability detection using Nuclei templates, custom payloads, and comprehensive security checks.</p>
+                </div>
+                
+                <div class="bg-gray-900 rounded-xl p-6 card-hover">
+                    <div class="w-12 h-12 bg-red-600 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-crosshairs text-white text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Exploitation Testing</h3>
+                    <p class="text-gray-400">Safe exploitation testing with SQLMap, XSStrike, and custom payload generators for authorized targets.</p>
+                </div>
+                
+                <div class="bg-gray-900 rounded-xl p-6 card-hover">
+                    <div class="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-chart-line text-white text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Real-time Monitoring</h3>
+                    <p class="text-gray-400">Live scan monitoring, progress tracking, and instant notifications for completed assessments.</p>
+                </div>
+                
+                <div class="bg-gray-900 rounded-xl p-6 card-hover">
+                    <div class="w-12 h-12 bg-yellow-600 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-file-alt text-white text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Automated Reporting</h3>
+                    <p class="text-gray-400">Professional PDF reports with executive summaries, technical details, and remediation recommendations.</p>
+                </div>
+                
+                <div class="bg-gray-900 rounded-xl p-6 card-hover">
+                    <div class="w-12 h-12 bg-indigo-600 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-users text-white text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Team Collaboration</h3>
+                    <p class="text-gray-400">Multi-user support, shared workspaces, and collaborative vulnerability management for security teams.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tools Section -->
+    <section id="tools" class="py-20 bg-gray-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4">30+ Integrated Security Tools</h2>
+                <p class="text-xl text-gray-400 max-w-3xl mx-auto">
+                    Industry-leading tools integrated into one powerful platform
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Reconnaissance Tools -->
+                <div class="bg-gray-800 rounded-xl p-6">
+                    <div class="flex items-center mb-6">
+                        <i class="fas fa-search text-blue-500 text-2xl mr-3"></i>
+                        <h3 class="text-2xl font-bold">Reconnaissance</h3>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-center">
+                            <i class="fas fa-sitemap text-blue-400 mr-3"></i>
+                            <span>Subfinder - Subdomain Discovery</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-globe text-green-400 mr-3"></i>
+                            <span>httpx - HTTP Toolkit</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-network-wired text-purple-400 mr-3"></i>
+                            <span>Naabu - Port Scanner</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-link text-yellow-400 mr-3"></i>
+                            <span>GAU - URL Gathering</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-history text-indigo-400 mr-3"></i>
+                            <span>Waybackurls - Archive URLs</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-spider text-red-400 mr-3"></i>
+                            <span>Katana - Web Crawler</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Vulnerability Scanning -->
+                <div class="bg-gray-800 rounded-xl p-6">
+                    <div class="flex items-center mb-6">
+                        <i class="fas fa-radar text-green-500 text-2xl mr-3"></i>
+                        <h3 class="text-2xl font-bold">Vulnerability Scanning</h3>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-center">
+                            <i class="fas fa-atom text-green-400 mr-3"></i>
+                            <span>Nuclei - Template Scanner</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-folder-open text-blue-400 mr-3"></i>
+                            <span>Gobuster - Directory Brute-force</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-search-plus text-purple-400 mr-3"></i>
+                            <span>Ffuf - Web Fuzzer</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-hammer text-orange-400 mr-3"></i>
+                            <span>Feroxbuster - Content Discovery</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-kiwi-bird text-teal-400 mr-3"></i>
+                            <span>Kiterunner - API Discovery</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-shield-alt text-red-400 mr-3"></i>
+                            <span>WAF Detection Tools</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Exploitation Tools -->
+                <div class="bg-gray-800 rounded-xl p-6">
+                    <div class="flex items-center mb-6">
+                        <i class="fas fa-crosshairs text-red-500 text-2xl mr-3"></i>
+                        <h3 class="text-2xl font-bold">Exploitation</h3>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-center">
+                            <i class="fas fa-database text-red-400 mr-3"></i>
+                            <span>SQLMap - SQL Injection</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-code text-yellow-400 mr-3"></i>
+                            <span>XSStrike - XSS Scanner</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-key text-blue-400 mr-3"></i>
+                            <span>JWT Tool - Token Analysis</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-exchange-alt text-purple-400 mr-3"></i>
+                            <span>SSRF Testing Suite</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-terminal text-green-400 mr-3"></i>
+                            <span>Command Injection Tools</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-upload text-orange-400 mr-3"></i>
+                            <span>File Upload Testing</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- OWASP Top 10 Section -->
+    <section id="owasp" class="py-20 bg-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4">Complete OWASP Top 10 Coverage</h2>
+                <p class="text-xl text-gray-400 max-w-3xl mx-auto">
+                    Comprehensive testing for all OWASP Top 10 2021/2023 vulnerabilities
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                <div class="bg-gradient-to-br from-red-600 to-red-700 rounded-xl p-6 text-center card-hover">
+                    <div class="text-3xl font-bold mb-2">A01</div>
+                    <h4 class="font-semibold mb-2">Broken Access Control</h4>
+                    <p class="text-sm opacity-90">Authorization bypass testing</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-orange-600 to-orange-700 rounded-xl p-6 text-center card-hover">
+                    <div class="text-3xl font-bold mb-2">A02</div>
+                    <h4 class="font-semibold mb-2">Cryptographic Failures</h4>
+                    <p class="text-sm opacity-90">Encryption & data protection</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-yellow-600 to-yellow-700 rounded-xl p-6 text-center card-hover">
+                    <div class="text-3xl font-bold mb-2">A03</div>
+                    <h4 class="font-semibold mb-2">Injection</h4>
+                    <p class="text-sm opacity-90">SQL, NoSQL, OS injection</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-green-600 to-green-700 rounded-xl p-6 text-center card-hover">
+                    <div class="text-3xl font-bold mb-2">A04</div>
+                    <h4 class="font-semibold mb-2">Insecure Design</h4>
+                    <p class="text-sm opacity-90">Design flaw detection</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-6 text-center card-hover">
+                    <div class="text-3xl font-bold mb-2">A05</div>
+                    <h4 class="font-semibold mb-2">Security Misconfiguration</h4>
+                    <p class="text-sm opacity-90">Configuration analysis</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-xl p-6 text-center card-hover">
+                    <div class="text-3xl font-bold mb-2">A06</div>
+                    <h4 class="font-semibold mb-2">Vulnerable Components</h4>
+                    <p class="text-sm opacity-90">Dependency scanning</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-purple-600 to-purple-700 rounded-xl p-6 text-center card-hover">
+                    <div class="text-3xl font-bold mb-2">A07</div>
+                    <h4 class="font-semibold mb-2">Authentication Failures</h4>
+                    <p class="text-sm opacity-90">Auth mechanism testing</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-pink-600 to-pink-700 rounded-xl p-6 text-center card-hover">
+                    <div class="text-3xl font-bold mb-2">A08</div>
+                    <h4 class="font-semibold mb-2">Software Integrity</h4>
+                    <p class="text-sm opacity-90">CI/CD pipeline security</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-red-600 to-pink-600 rounded-xl p-6 text-center card-hover">
+                    <div class="text-3xl font-bold mb-2">A09</div>
+                    <h4 class="font-semibold mb-2">Logging Failures</h4>
+                    <p class="text-sm opacity-90">Monitoring & logging</p>
+                </div>
+                
+                <div class="bg-gradient-to-br from-gray-600 to-gray-700 rounded-xl p-6 text-center card-hover">
+                    <div class="text-3xl font-bold mb-2">A10</div>
+                    <h4 class="font-semibold mb-2">Server-Side Request Forgery</h4>
+                    <p class="text-sm opacity-90">SSRF vulnerability testing</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-20 bg-gray-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4">Choose Your Plan</h2>
+                <p class="text-xl text-gray-400">Start free, scale as you grow</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Free Plan -->
+                <div class="bg-gray-800 rounded-xl p-8 border border-gray-700">
+                    <h3 class="text-2xl font-bold mb-4">Free</h3>
+                    <div class="text-4xl font-bold mb-6">$0<span class="text-lg text-gray-400">/month</span></div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>5 scans per day</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>Basic tools access</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>Community support</li>
+                        <li class="flex items-center"><i class="fas fa-times text-red-400 mr-3"></i>Advanced reporting</li>
+                    </ul>
+                    <button class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg transition-colors">
+                        Get Started
+                    </button>
+                </div>
+                
+                <!-- Pro Plan -->
+                <div class="bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl p-8 transform scale-105 border-2 border-blue-500">
+                    <div class="bg-blue-500 text-white px-3 py-1 rounded-full text-sm font-semibold mb-4 inline-block">Most Popular</div>
+                    <h3 class="text-2xl font-bold mb-4">Pro</h3>
+                    <div class="text-4xl font-bold mb-6">$49<span class="text-lg text-gray-200">/month</span></div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>Unlimited scans</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>All tools access</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>Advanced reporting</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>Priority support</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>API access</li>
+                    </ul>
+                    <button class="w-full bg-white text-blue-600 font-bold py-3 px-6 rounded-lg hover:bg-gray-100 transition-colors">
+                        Start Free Trial
+                    </button>
+                </div>
+                
+                <!-- Enterprise Plan -->
+                <div class="bg-gray-800 rounded-xl p-8 border border-gray-700">
+                    <h3 class="text-2xl font-bold mb-4">Enterprise</h3>
+                    <div class="text-4xl font-bold mb-6">$199<span class="text-lg text-gray-400">/month</span></div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>Everything in Pro</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>Team collaboration</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>Custom integrations</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>Dedicated support</li>
+                        <li class="flex items-center"><i class="fas fa-check text-green-400 mr-3"></i>On-premise deployment</li>
+                    </ul>
+                    <button class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg transition-colors">
+                        Contact Sales
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-20 gradient-bg">
+        <div class="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
+            <h2 class="text-4xl font-bold mb-6">Ready to Secure Your Applications?</h2>
+            <p class="text-xl text-gray-200 mb-8">
+                Join thousands of security professionals using BugBounty Pro for comprehensive vulnerability assessments.
+            </p>
+            <button @click="showRegisterModal = true" class="bg-white text-gray-900 font-bold py-4 px-8 rounded-lg text-lg hover:bg-gray-100 transition-all transform hover:scale-105">
+                <i class="fas fa-rocket mr-2"></i>
+                Start Your Free Trial
+            </button>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <i class="fas fa-bug text-red-500 text-2xl"></i>
+                        <span class="text-xl font-bold">BugBounty Pro</span>
+                    </div>
+                    <p class="text-gray-400">Advanced vulnerability assessment platform for security professionals.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Product</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#features" class="hover:text-white">Features</a></li>
+                        <li><a href="#tools" class="hover:text-white">Tools</a></li>
+                        <li><a href="#pricing" class="hover:text-white">Pricing</a></li>
+                        <li><a href="#" class="hover:text-white">Documentation</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Company</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white">About</a></li>
+                        <li><a href="#" class="hover:text-white">Blog</a></li>
+                        <li><a href="#" class="hover:text-white">Careers</a></li>
+                        <li><a href="#" class="hover:text-white">Contact</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Legal</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-white">Terms of Service</a></li>
+                        <li><a href="#" class="hover:text-white">Security</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2024 BugBounty Pro. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Login Modal -->
+    <div x-show="showLoginModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" x-data="{ showLoginModal: false, showRegisterModal: false }">
+        <div class="flex items-center justify-center min-h-screen px-4">
+            <div class="fixed inset-0 bg-black opacity-50" @click="showLoginModal = false"></div>
+            <div class="bg-gray-800 rounded-lg p-8 max-w-md w-full relative z-10">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Login</h3>
+                    <button @click="showLoginModal = false" class="text-gray-400 hover:text-white">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form @submit.prevent="login()">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-2">Email</label>
+                        <input type="email" x-model="loginEmail" required class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium mb-2">Password</label>
+                        <input type="password" x-model="loginPassword" required class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                        Login
+                    </button>
+                </form>
+                <p class="text-center mt-4 text-gray-400">
+                    Don't have an account? 
+                    <button @click="showLoginModal = false; showRegisterModal = true" class="text-blue-400 hover:text-blue-300">Sign up</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div x-show="showRegisterModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4">
+            <div class="fixed inset-0 bg-black opacity-50" @click="showRegisterModal = false"></div>
+            <div class="bg-gray-800 rounded-lg p-8 max-w-md w-full relative z-10">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Sign Up</h3>
+                    <button @click="showRegisterModal = false" class="text-gray-400 hover:text-white">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form @submit.prevent="register()">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-2">Email</label>
+                        <input type="email" x-model="registerEmail" required class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-2">Password</label>
+                        <input type="password" x-model="registerPassword" required class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium mb-2">Confirm Password</label>
+                        <input type="password" x-model="confirmPassword" required class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                        Sign Up
+                    </button>
+                </form>
+                <p class="text-center mt-4 text-gray-400">
+                    Already have an account? 
+                    <button @click="showRegisterModal = false; showLoginModal = true" class="text-blue-400 hover:text-blue-300">Login</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBv_jAy41M99IJQLzvPerAcn5xg11XP6fI",
+            authDomain: "pentest-me-5210b.firebaseapp.com",
+            projectId: "pentest-me-5210b",
+            storageBucket: "pentest-me-5210b.firebasestorage.app",
+            messagingSenderId: "29084635370",
+            appId: "1:29084635370:web:4c9b37c438976b36a88793",
+            measurementId: "G-7KM6TBR9VG"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Alpine.js data
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('authData', () => ({
+                user: null,
+                showLoginModal: false,
+                showRegisterModal: false,
+                loginEmail: '',
+                loginPassword: '',
+                registerEmail: '',
+                registerPassword: '',
+                confirmPassword: '',
+
+                init() {
+                    this.checkAuthState();
+                },
+
+                checkAuthState() {
+                    auth.onAuthStateChanged((user) => {
+                        this.user = user;
+                        if (user) {
+                            // User is signed in
+                            console.log('User signed in:', user.email);
+                        }
+                    });
+                },
+
+                async login() {
+                    try {
+                        const userCredential = await auth.signInWithEmailAndPassword(this.loginEmail, this.loginPassword);
+                        this.showLoginModal = false;
+                        this.loginEmail = '';
+                        this.loginPassword = '';
+                        alert('Login successful!');
+                    } catch (error) {
+                        alert('Login failed: ' + error.message);
+                    }
+                },
+
+                async register() {
+                    if (this.registerPassword !== this.confirmPassword) {
+                        alert('Passwords do not match!');
+                        return;
+                    }
+
+                    try {
+                        const userCredential = await auth.createUserWithEmailAndPassword(this.registerEmail, this.registerPassword);
+                        
+                        // Add user data to Firestore
+                        await db.collection('users').doc(userCredential.user.uid).set({
+                            email: this.registerEmail,
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            plan: 'free',
+                            scansToday: 0
+                        });
+
+                        this.showRegisterModal = false;
+                        this.registerEmail = '';
+                        this.registerPassword = '';
+                        this.confirmPassword = '';
+                        alert('Registration successful!');
+                    } catch (error) {
+                        alert('Registration failed: ' + error.message);
+                    }
+                },
+
+                async logout() {
+                    try {
+                        await auth.signOut();
+                        alert('Logged out successfully!');
+                    } catch (error) {
+                        alert('Logout failed: ' + error.message);
+                    }
+                }
+            }));
+        });
+
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
+</body>
+</html>

@@ -1,0 +1,40 @@
+FROM python:3.11-slim
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install basic dependencies
+RUN apt-get update && apt-get install -y \
+    git curl python3-pip nodejs npm curl \
+    ca-certificates build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python tools
+RUN pip3 install requests beautifulsoup4 lxml --break-system-packages
+
+# Create placeholder scripts for tools that will be simulated
+RUN echo '#!/bin/bash\necho "[SIMULATION] Nuclei scan results:\n[high] [http-missing-security-headers] [http] [critical] $1\n[medium] [tech-detect] [http] [info] $1 [nginx]\n[low] [exposed-git] [http] [info] $1/.git/config"' > /usr/local/bin/nuclei && \
+    chmod +x /usr/local/bin/nuclei
+
+RUN echo '#!/bin/bash\necho "[SIMULATION] FFUF directory scan:\n200      152L    https://'$1'/admin\n200      89L     https://'$1'/login\n403      0L      https://'$1'/admin/panel"' > /usr/local/bin/ffuf && \
+    chmod +x /usr/local/bin/ffuf
+
+RUN echo '#!/bin/bash\necho "[SIMULATION] WPScan results:\n[+] WordPress version 6.4.3 identified from advanced fingerprinting\n[+] Theme: twentytwentyfour v1.0\n[+] Plugins: jetpack v12.8, akismet v5.3"' > /usr/local/bin/wpscan && \
+    chmod +x /usr/local/bin/wpscan
+
+RUN echo '#!/bin/bash\necho "[SIMULATION] Wfuzz results:\n000002:   200        152L    89W     42k      admin\n000005:   200        89L     42W      21k      login"' > /usr/local/bin/wfuzz && \
+    chmod +x /usr/local/bin/wfuzz
+
+# API Wrapper Setup
+WORKDIR /workspace
+COPY microservices/package.json .
+COPY microservices/server.js .
+RUN npm install
+
+ENV PORT=4002
+ENV SERVICE_NAME=scanning
+
+EXPOSE 4002
+
+HEALTHCHECK CMD curl -f http://localhost:4002/health || exit 1
+
+CMD ["node", "server.js"]

@@ -1,0 +1,209 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    ports:
+      - "4000:4000"
+    networks:
+      - bugbounty-network
+    depends_on:
+      - recon
+      - scanning
+      - exploitation
+    environment:
+      - RECON_URL=http://recon:4001
+      - SCANNING_URL=http://scanning:4002
+      - EXPLOITATION_URL=http://exploitation:4003
+      - PORT=4000
+      - ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+    restart: unless-stopped
+
+  terminal:
+    build:
+      context: terminal-service
+    ports:
+      - "8081:8081"
+    networks:
+      - bugbounty-network
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Terminal needs to interact with Docker, so it might need some privileges
+    # But usually mounting the socket is enough for CLI usage.
+    restart: unless-stopped
+
+  recon:
+    build:
+      context: .
+      dockerfile: Dockerfile.recon
+    image: bugbounty-recon
+    volumes:
+      - recon-storage:/opt/vapt
+    ports:
+      - "4001:4001"
+    networks:
+      - bugbounty-network
+    environment:
+      - PORT=4001
+      - HOME=/tmp # Force tools to use /tmp as home if possible
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=256M
+      - /var/tmp:mode=1777,size=128M
+      - /.config:mode=1777,size=64M # Fix: Nuclei config write
+      - /.cache:mode=1777,size=256M # Fix: Nuclei cache write
+      - /home/vapt/.config:mode=1777,size=64M # Fallback if user home is /home/vapt
+      - /home/vapt/.cache:mode=1777,size=256M
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+    restart: unless-stopped
+
+  scanning:
+    build:
+      context: .
+      dockerfile: Dockerfile.scanning
+    image: bugbounty-scanning
+    volumes:
+      - scanning-storage:/opt/vapt
+    ports:
+      - "4002:4002"
+    networks:
+      - bugbounty-network
+    environment:
+      - PORT=4002
+      - HOME=/tmp
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=256M
+      - /var/tmp:mode=1777,size=128M
+      - /.config:mode=1777,size=64M # Fix: Nuclei config write
+      - /.cache:mode=1777,size=256M # Fix: Nuclei cache write
+      - /home/vapt/.config:mode=1777,size=64M
+      - /home/vapt/.cache:mode=1777,size=256M
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+    restart: unless-stopped
+
+  exploitation:
+    build:
+      context: .
+      dockerfile: Dockerfile.exploitation
+    image: bugbounty-exploitation
+    volumes:
+      - exploitation-storage:/opt/vapt
+    ports:
+      - "4003:4003"
+    networks:
+      - bugbounty-network
+    environment:
+      - PORT=4003
+      - HOME=/tmp
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=256M
+      - /var/tmp:mode=1777,size=128M
+      - /.config:mode=1777,size=64M # Fix: Tool config writes
+      - /.cache:mode=1777,size=256M # Fix: Tool cache writes
+      - /home/vapt/.config:mode=1777,size=64M
+      - /home/vapt/.cache:mode=1777,size=256M
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+    restart: unless-stopped
+
+  # Optional: Neo4j for attack path graphs (development only)
+  neo4j:
+    image: neo4j:5-community
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/vapt_copilot_dev_2024
+      - NEO4J_PLUGINS=["apoc"]
+    volumes:
+      - neo4j-data:/data
+    networks:
+      - bugbounty-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+    profiles:
+      - databases
+
+  # Optional: ClickHouse for findings analytics (development only)
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    environment:
+      - CLICKHOUSE_DB=vapt_analytics
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=vapt_clickhouse_dev
+    networks:
+      - bugbounty-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+    profiles:
+      - databases
+
+  # Optional: Redis for queue, rate limiting, caching
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass vapt_redis_dev --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    networks:
+      - bugbounty-network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+    profiles:
+      - databases
+
+networks:
+  bugbounty-network:
+    driver: bridge
+
+volumes:
+  recon-storage:
+  scanning-storage:
+  exploitation-storage:
+  neo4j-data:
+  clickhouse-data:
+  redis-data:

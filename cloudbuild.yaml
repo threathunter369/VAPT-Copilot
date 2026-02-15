@@ -1,0 +1,125 @@
+steps:
+  # 1. Build and Push Microservices
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/recon', '-f', 'Dockerfile.recon', '.']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/recon']
+  
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/scanning', '-f', 'Dockerfile.scanning', '.']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/scanning']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/exploitation', '-f', 'Dockerfile.exploitation', '.']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/exploitation']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gateway', '-f', 'gateway/Dockerfile', '.']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gateway']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/frontend', '-f', 'Dockerfile.frontend', '.']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/frontend']
+
+  # 2. Deploy Backend Services (NO public access — internal only)
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'recon'
+      - '--image=$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/recon'
+      - '--region=$_REGION'
+      - '--platform=managed'
+      - '--port=4001'
+      - '--memory=1Gi'
+      - '--cpu=1'
+      - '--timeout=300'
+      - '--no-allow-unauthenticated'
+      - '--set-env-vars=PORT=4001'
+    entrypoint: gcloud
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'scanning'
+      - '--image=$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/scanning'
+      - '--region=$_REGION'
+      - '--platform=managed'
+      - '--port=4002'
+      - '--memory=1Gi'
+      - '--cpu=1'
+      - '--timeout=300'
+      - '--no-allow-unauthenticated'
+      - '--set-env-vars=PORT=4002'
+    entrypoint: gcloud
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'exploitation'
+      - '--image=$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/exploitation'
+      - '--region=$_REGION'
+      - '--platform=managed'
+      - '--port=4003'
+      - '--memory=1Gi'
+      - '--cpu=1'
+      - '--timeout=300'
+      - '--no-allow-unauthenticated'
+      - '--set-env-vars=PORT=4003'
+    entrypoint: gcloud
+
+  # 3. Deploy Gateway (NO public access — fronted by frontend)
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'gateway'
+      - '--image=$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gateway'
+      - '--region=$_REGION'
+      - '--platform=managed'
+      - '--port=4000'
+      - '--memory=512Mi'
+      - '--cpu=1'
+      - '--timeout=300'
+      - '--no-allow-unauthenticated'
+      - '--set-env-vars=PORT=4000,RECON_URL=https://recon-$_CLOUD_RUN_HASH.a.run.app,SCANNING_URL=https://scanning-$_CLOUD_RUN_HASH.a.run.app,EXPLOITATION_URL=https://exploitation-$_CLOUD_RUN_HASH.a.run.app'
+    entrypoint: gcloud
+
+  # 4. Deploy Frontend (public access)
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'frontend'
+      - '--image=$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/frontend'
+      - '--region=$_REGION'
+      - '--platform=managed'
+      - '--port=3000'
+      - '--memory=512Mi'
+      - '--cpu=1'
+      - '--timeout=60'
+      - '--allow-unauthenticated'
+      - '--set-env-vars=NODE_ENV=production,GATEWAY_URL=https://gateway-$_CLOUD_RUN_HASH.a.run.app'
+    entrypoint: gcloud
+
+substitutions:
+  _REGION: us-central1
+  _REPO_NAME: bugbounty-repo
+  _CLOUD_RUN_HASH: ''  # Set after first deployment
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+
+images:
+  - '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/recon'
+  - '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/scanning'
+  - '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/exploitation'
+  - '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/gateway'
+  - '$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPO_NAME/frontend'

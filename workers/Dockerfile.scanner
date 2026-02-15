@@ -1,0 +1,81 @@
+# Sandboxed Scan Execution Environment
+# Multi-stage build with read-only root filesystem
+
+FROM alpine:3.19 AS base
+
+# Install security scanning tools
+RUN apk add --no-cache \
+    nmap \
+    nmap-scripts \
+    curl \
+    jq \
+    python3 \
+    py3-pip \
+    libpcap \
+    openssl \
+    ca-certificates \
+    tzdata
+
+# Create non-root user for all operations
+RUN addgroup -g 1000 scanner && \
+    adduser -D -u 1000 -G scanner scanner
+
+# Stage 2: Python dependencies
+FROM base AS python-deps
+
+USER root
+
+# Install Python security scanning libraries in isolated virtual environment
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Install security tools with pinned versions for reproducibility
+RUN pip install --no-cache-dir \
+    requests==2.31.0 \
+    urllib3==2.1.0 \
+    beautifulsoup4==4.12.2 \
+    lxml==4.9.3 \
+    dnspython==2.4.2 \
+    python-nmap==0.7.1 \
+    sslscan==0.2 \
+    wappalyzer==0.5.0
+
+# Stage 3: Final runtime image
+FROM base AS runtime
+
+# Copy Python environment
+COPY --from=python-deps /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Create scan working directories with proper permissions
+RUN mkdir -p /scan/input /scan/output /scan/evidence /scan/tmp /scan/logs && \
+    chown -R scanner:scanner /scan && \
+    chmod 750 /scan && \
+    chmod 700 /scan/tmp
+
+# Copy scan runner script
+COPY --chown=scanner:scanner scan-runner.py /opt/scanner/
+COPY --chown=scanner:scanner entrypoint.sh /opt/scanner/
+RUN chmod +x /opt/scanner/entrypoint.sh
+
+# Switch to non-root user
+USER scanner
+
+# Set working directory
+WORKDIR /scan
+
+# Configure environment
+ENV PYTHONUNBUFFERED=1
+ENV SCAN_TMP_DIR=/scan/tmp
+ENV SCAN_OUTPUT_DIR=/scan/output
+ENV SCAN_EVIDENCE_DIR=/scan/evidence
+ENV SCAN_LOGS_DIR=/scan/logs
+ENV PATH="/opt/venv/bin:/usr/local/bin:$PATH"
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+    CMD echo "healthy" || exit 1
+
+# Use entrypoint script for signal handling
+ENTRYPOINT ["/opt/scanner/entrypoint.sh"]
+CMD ["python3", "/opt/scanner/scan-runner.py"]

@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Vulnerability Scanning - Bug Bounty Platform{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <h1 class="text-3xl font-bold text-white flex items-center">
+        <i class="fas fa-radar mr-3 text-green-500"></i>
+        Vulnerability Scanning Tools
+    </h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Nuclei -->
+        <div class="tool-card" x-data="{ target: '', severity: 'medium,high,critical', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-atom text-2xl text-green-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">Nuclei</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Fast and customizable vulnerability scanner based on simple YAML templates</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="https://example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <select x-model="severity" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    <option value="info,low,medium,high,critical">All severities</option>
+                    <option value="medium,high,critical">Medium, High, Critical</option>
+                    <option value="high,critical">High, Critical only</option>
+                    <option value="critical">Critical only</option>
+                </select>
+                <button @click="runTool('nuclei', {target: target, severity: severity})" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run Nuclei'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Gobuster -->
+        <div class="tool-card" x-data="{ target: '', wordlist: '/usr/share/wordlists/dirb/common.txt', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-folder-open text-2xl text-blue-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">Gobuster</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Directory/File, DNS and VHost busting tool written in Go</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="https://example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <select x-model="wordlist" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    <option value="/usr/share/wordlists/dirb/common.txt">Common directories</option>
+                    <option value="/usr/share/wordlists/dirb/big.txt">Big wordlist</option>
+                    <option value="/usr/share/wordlists/dirbuster/directory-list-2.3-medium.txt">DirBuster medium</option>
+                </select>
+                <button @click="runTool('gobuster', {target: target, wordlist: wordlist})" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run Gobuster'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Ffuf -->
+        <div class="tool-card" x-data="{ target: '', wordlist: '/usr/share/wordlists/dirb/common.txt', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-search-plus text-2xl text-purple-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">Ffuf</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Fast web fuzzer written in Go</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="https://example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <select x-model="wordlist" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    <option value="/usr/share/wordlists/dirb/common.txt">Common directories</option>
+                    <option value="/usr/share/wordlists/dirb/big.txt">Big wordlist</option>
+                    <option value="/usr/share/wordlists/SecLists/Discovery/Web-Content/directory-list-2.3-medium.txt">SecLists medium</option>
+                </select>
+                <button @click="runTool('ffuf', {target: target, wordlist: wordlist})" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run Ffuf'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Feroxbuster -->
+        <div class="tool-card" x-data="{ target: '', wordlist: '/usr/share/wordlists/dirb/common.txt', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-hammer text-2xl text-orange-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">Feroxbuster</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Fast, simple, recursive content discovery tool written in Rust</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="https://example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <select x-model="wordlist" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    <option value="/usr/share/wordlists/dirb/common.txt">Common directories</option>
+                    <option value="/usr/share/wordlists/dirb/big.txt">Big wordlist</option>
+                    <option value="/usr/share/wordlists/SecLists/Discovery/Web-Content/raft-medium-directories.txt">Raft medium</option>
+                </select>
+                <button @click="runFeroxbuster(target, wordlist)" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run Feroxbuster'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Kiterunner -->
+        <div class="tool-card" x-data="{ target: '', wordlist: 'routes-large.kite', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-kiwi-bird text-2xl text-teal-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">Kiterunner</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Contextual Content Discovery Tool</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="https://example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <select x-model="wordlist" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                    <option value="routes-large.kite">Routes Large</option>
+                    <option value="routes-small.kite">Routes Small</option>
+                    <option value="apiroutes-210228.kite">API Routes</option>
+                </select>
+                <button @click="runKiterunner(target, wordlist)" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Run Kiterunner'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- WAF Detection -->
+        <div class="tool-card" x-data="{ target: '', loading: false }">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-shield-alt text-2xl text-red-500 mr-3"></i>
+                <h3 class="text-xl font-semibold">WAF Detection</h3>
+            </div>
+            <p class="text-gray-400 mb-4">Detect Web Application Firewalls</p>
+            <div class="space-y-3">
+                <input type="text" x-model="target" placeholder="https://example.com" 
+                       class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
+                <button @click="runWafDetection(target)" 
+                        :disabled="!target || loading"
+                        class="btn-primary w-full" :class="{'opacity-50': !target || loading}">
+                    <i class="fas fa-play mr-2"></i>
+                    <span x-text="loading ? 'Running...' : 'Detect WAF'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function runTool(tool, params) {
+    fetch(`/api/scan/${tool}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(params)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.scan_id) {
+            alert(`${tool} scan started! Scan ID: ${data.scan_id}`);
+            window.location.href = '/';
+        } else {
+            alert('Error starting scan: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error starting scan');
+    });
+}
+
+function runFeroxbuster(target, wordlist) {
+    // Feroxbuster implementation would go here
+    alert('Feroxbuster integration coming soon!');
+}
+
+function runKiterunner(target, wordlist) {
+    // Kiterunner implementation would go here
+    alert('Kiterunner integration coming soon!');
+}
+
+function runWafDetection(target) {
+    // WAF detection implementation would go here
+    alert('WAF detection integration coming soon!');
+}
+</script>
+{% endblock %}

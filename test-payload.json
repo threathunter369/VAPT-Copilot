@@ -1,0 +1,3 @@
+{
+  "output": "[sql-injection-detect] SQL Injection Detection\n[security-researcher]\nSeverity: high\nDescription: Detects possible SQL Injection vulnerability via error-based payloads\nClassification: CWE-89, A03:2021 - Injection"
+}

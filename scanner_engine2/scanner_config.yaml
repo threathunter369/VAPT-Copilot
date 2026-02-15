@@ -1,0 +1,215 @@
+# Security Scanner Configuration
+
+# Scan Configuration
+scan_config:
+  # Timeout for network requests (seconds)
+  timeout: 30
+  
+  # Maximum concurrent scans
+  max_workers: 10
+  
+  # Enable AI-powered analysis
+  enable_ai_analysis: true
+  
+  # File extensions to scan
+  file_extensions:
+    - .py
+    - .js
+    - .jsx
+    - .ts
+    - .tsx
+    - .java
+    - .php
+    - .rb
+    - .go
+    - .yaml
+    - .yml
+    - .json
+    - .xml
+    - .env
+    - .config
+    - .properties
+    - .sh
+    - .html
+    - .sql
+    - .cs
+    - .cpp
+    - .c
+  
+  # Directories to exclude from scanning
+  exclude_directories:
+    - node_modules
+    - venv
+    - .git
+    - dist
+    - build
+    - __pycache__
+    - .pytest_cache
+    - coverage
+
+# Secret Detection Configuration
+secret_detection:
+  # Minimum entropy threshold for high-entropy string detection
+  min_entropy: 4.5
+  
+  # Minimum length for entropy analysis
+  min_length: 20
+  
+  # Additional custom patterns (regex)
+  custom_patterns:
+    custom_api_key:
+      regex: 'CUSTOM_KEY_[A-Za-z0-9]{32}'
+      severity: HIGH
+      description: Custom API Key Pattern
+
+# Static Analysis Configuration
+static_analysis:
+  # Enable specific vulnerability checks
+  enabled_checks:
+    - sql_injection
+    - xss
+    - command_injection
+    - path_traversal
+    - insecure_deserialization
+    - hardcoded_credentials
+    - weak_crypto
+    - insecure_random
+  
+  # Language-specific settings
+  languages:
+    python:
+      enabled: true
+    javascript:
+      enabled: true
+    java:
+      enabled: true
+    php:
+      enabled: true
+
+# Dynamic Scanning Configuration
+dynamic_scanning:
+  # User agent for web requests
+  user_agent: "SecurityScanner/1.0"
+  
+  # Follow redirects
+  follow_redirects: true
+  
+  # Maximum redirects to follow
+  max_redirects: 5
+  
+  # SSL verification
+  verify_ssl: true
+  
+  # Custom headers
+  custom_headers:
+    X-Scanner: "ComprehensiveSecurityScanner"
+
+# Nuclei Integration
+nuclei:
+  # Path to Nuclei binary
+  binary_path: nuclei
+  
+  # Severity levels to scan
+  severity_levels:
+    - critical
+    - high
+    - medium
+  
+  # Template tags to include
+  tags:
+    - cve
+    - sqli
+    - xss
+    - rce
+    - ssrf
+  
+  # Rate limit (requests per second)
+  rate_limit: 150
+
+# Reporting Configuration
+reporting:
+  # Report format (json, html, pdf, csv)
+  formats:
+    - json
+    - html
+  
+  # Include evidence in report
+  include_evidence: true
+  
+  # Severity threshold for reporting
+  min_severity: LOW
+  
+  # Output directory
+  output_directory: ./security_reports
+  
+  # Generate executive summary
+  executive_summary: true
+
+# AI Analysis Configuration
+ai_analysis:
+  # Enable AI-powered contextual analysis
+  enabled: true
+  
+  # LLM provider (openai, anthropic, local)
+  provider: anthropic
+  
+  # API endpoint (if using custom endpoint)
+  api_endpoint: null
+  
+  # Model name
+  model: claude-sonnet-4-5-20250929
+  
+  # Temperature for AI analysis
+  temperature: 0.2
+  
+  # Maximum tokens for AI response
+  max_tokens: 2000
+
+# Alert Configuration
+alerts:
+  # Enable real-time alerts
+  enabled: false
+  
+  # Alert channels
+  channels:
+    email:
+      enabled: false
+      recipients:
+        - security@example.com
+      smtp_server: smtp.example.com
+      smtp_port: 587
+    
+    slack:
+      enabled: false
+      webhook_url: https://hooks.slack.com/services/YOUR/WEBHOOK/URL
+    
+    webhook:
+      enabled: false
+      url: https://example.com/security-webhook
+  
+  # Alert on specific severity levels
+  alert_severity:
+    - CRITICAL
+    - HIGH
+
+# Integration Settings
+integrations:
+  # GitHub Integration
+  github:
+    enabled: false
+    token: null
+    create_issues: false
+  
+  # Jira Integration
+  jira:
+    enabled: false
+    url: https://your-company.atlassian.net
+    username: null
+    api_token: null
+    project_key: SEC
+  
+  # DefectDojo Integration
+  defectdojo:
+    enabled: false
+    url: https://defectdojo.example.com
+    api_token: null

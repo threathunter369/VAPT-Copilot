@@ -1,0 +1,52 @@
+FROM python:3.11-slim
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install basic dependencies
+RUN apt-get update && apt-get install -y \
+    git curl python3-pip nodejs npm \
+    ca-certificates build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python tools
+RUN pip3 install requests beautifulsoup4 lxml dnspython --break-system-packages
+
+# Create placeholder scripts for tools that will be simulated
+RUN echo '#!/bin/bash\necho "[SIMULATION] Subfinder results:\napi.example.com\nadmin.example.com\nblog.example.com\nshop.example.com\nmail.example.com"' > /usr/local/bin/subfinder && \
+    chmod +x /usr/local/bin/subfinder
+
+RUN echo '#!/bin/bash\necho "[SIMULATION] HTTPx results:\nhttps://api.example.com [200]\nhttps://admin.example.com [200]\nhttps://blog.example.com [301]\nhttps://shop.example.com [200]\nhttps://mail.example.com [403]"' > /usr/local/bin/httpx && \
+    chmod +x /usr/local/bin/httpx
+
+RUN echo '#!/bin/bash\necho "[SIMULATION] Amass results:\n*.example.com\ndev.example.com\nstaging.example.com\ntest.example.com\nold.example.com"' > /usr/local/bin/amass && \
+    chmod +x /usr/local/bin/amass
+
+RUN echo '#!/bin/bash\necho "[SIMULATION] Katana results:\nhttps://example.com/login\nhttps://example.com/admin\nhttps://example.com/api/v1\nhttps://example.com/dashboard\nhttps://example.com/profile"' > /usr/local/bin/katana && \
+    chmod +x /usr/local/bin/katana
+
+RUN echo '#!/bin/bash\necho "[SIMULATION] Naabu port scan results:\nPort: 80/tcp   State: open   Service: http\nPort: 443/tcp  State: open   Service: https\nPort: 22/tcp   State: closed Service: ssh\nPort: 21/tcp   State: closed Service: ftp"' > /usr/local/bin/naabu && \
+    chmod +x /usr/local/bin/naabu
+
+RUN echo '#!/bin/bash\necho "[SIMULATION] Waybackurls results:\nhttps://example.com/old-page\nhttps://example.com/blog/post-1\nhttps://example.com/about\nhttps://example.com/contact\nhttps://example.com/products"' > /usr/local/bin/waybackurls && \
+    chmod +x /usr/local/bin/waybackurls
+
+RUN echo '#!/bin/bash\necho "[SIMULATION] Gau results:\nhttps://example.com/js/app.js\nhttps://example.com/css/style.css\nhttps://example.com/api/config.json\nhttps://example.com/images/logo.png"' > /usr/local/bin/gau && \
+    chmod +x /usr/local/bin/gau
+
+RUN echo '#!/bin/bash\necho "[SIMULATION] Gobuster results:\n/admin (Status: 200)\n/login (Status: 200)\n/api (Status: 301)\n/dashboard (Status: 403)\n/backup (Status: 403)"' > /usr/local/bin/gobuster && \
+    chmod +x /usr/local/bin/gobuster
+
+# API Wrapper Setup
+WORKDIR /workspace
+COPY microservices/package.json .
+COPY microservices/server.js .
+RUN npm install
+
+ENV PORT=4001
+ENV SERVICE_NAME=recon
+
+EXPOSE 4001
+
+HEALTHCHECK CMD curl -f http://localhost:4001/health || exit 1
+
+CMD ["node", "server.js"]

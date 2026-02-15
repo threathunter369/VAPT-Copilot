@@ -1,0 +1,62 @@
+[
+  {
+    "path": "/api/v1/health",
+    "method": "GET",
+    "description": "Health check endpoint"
+  },
+  {
+    "path": "/api/v1/users",
+    "method": "GET",
+    "description": "List all users"
+  },
+  {
+    "path": "/api/v1/users/{id}",
+    "method": "GET",
+    "description": "Get user by ID"
+  },
+  {
+    "path": "/api/v1/auth/login",
+    "method": "POST",
+    "description": "User authentication"
+  },
+  {
+    "path": "/api/v1/auth/register",
+    "method": "POST",
+    "description": "User registration"
+  },
+  {
+    "path": "/api/v1/auth/refresh",
+    "method": "POST",
+    "description": "Refresh authentication token"
+  },
+  {
+    "path": "/api/v1/admin/settings",
+    "method": "GET",
+    "description": "Get admin settings"
+  },
+  {
+    "path": "/api/v1/admin/users",
+    "method": "GET",
+    "description": "Admin user management"
+  },
+  {
+    "path": "/api/v1/data/export",
+    "method": "POST",
+    "description": "Export user data"
+  },
+  {
+    "path": "/api/v1/files/upload",
+    "method": "POST",
+    "description": "File upload endpoint"
+  },
+  {
+    "path": "/api/v1/search",
+    "method": "GET",
+    "description": "Search functionality"
+  },
+  {
+    "path": "/api/v1/payments/process",
+    "method": "POST",
+    "description": "Process payment"
+  }
+]

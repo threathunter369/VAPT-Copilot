@@ -1,0 +1,53 @@
+FROM debian:bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PATH="/usr/local/bin:${PATH}"
+
+# Install minimal dependencies
+RUN apt-get update && apt-get install -y \
+    curl wget git python3 python3-pip nodejs npm \
+    ca-certificates default-jre-headless \
+    && rm -rf /var/lib/apt/lists/*
+
+# -------------------------------------------------
+# Security Scanning Tools (Grype, Trivy, Semgrep, CodeQL)
+# -------------------------------------------------
+
+# Install Grype
+RUN curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh | sh -s -- -b /usr/local/bin && \
+    chmod +x /usr/local/bin/grype
+
+# Install Trivy
+RUN curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin && \
+    chmod +x /usr/local/bin/trivy
+
+# Install Semgrep
+RUN pip3 install semgrep --break-system-packages
+
+# Install CodeQL CLI
+RUN curl -L -o /tmp/codeql.tar.gz https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.20.0/codeql-bundle-linux64.tar.gz && \
+    tar -xzf /tmp/codeql.tar.gz -C /opt && \
+    rm /tmp/codeql.tar.gz && \
+    ln -s /opt/codeql/codeql /usr/local/bin/codeql
+
+# Create directories for scanner outputs
+RUN mkdir -p /opt/scanner-outputs /opt/codeql-databases /opt/scanners
+
+# Copy scanner scripts
+COPY scanners/*.py /opt/scanners/
+RUN chmod +x /opt/scanners/*.py
+
+# API Wrapper Setup
+WORKDIR /workspace
+COPY microservices/package.json .
+COPY microservices/server.js .
+RUN npm install
+
+ENV PORT=4002
+ENV SERVICE_NAME=scanning
+
+EXPOSE 4002
+
+HEALTHCHECK CMD curl -f http://localhost:4002/health || exit 1
+
+CMD ["node", "server.js"]

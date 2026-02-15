@@ -1,0 +1,42 @@
+FROM golang:1.24-bookworm
+
+ENV PATH="/go/bin:${PATH}"
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install basic dependencies
+RUN apt-get update && apt-get install -y \
+    git curl python3 python3-pip ruby ruby-dev nmap nodejs npm \
+    ca-certificates build-essential libpcap-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Nuclei v3
+RUN go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
+
+# Initialize Nuclei templates (will be done at runtime)
+RUN mkdir -p /usr/share/nuclei-templates /root/nuclei-templates
+
+ENV NUCLEI_TEMPLATES_PATH=/usr/share/nuclei-templates
+
+# Install FFUF
+RUN go install github.com/ffuf/ffuf@latest
+
+# Python tools
+RUN pip3 install wfuzz --break-system-packages
+
+# Ruby tools
+RUN gem install wpscan
+
+# API Wrapper Setup
+WORKDIR /workspace
+COPY microservices/package.json .
+COPY microservices/server.js .
+RUN npm install
+
+ENV PORT=4002
+ENV SERVICE_NAME=scanning
+
+EXPOSE 4002
+
+HEALTHCHECK CMD curl -f http://localhost:4002/health || exit 1
+
+CMD ["node", "server.js"]

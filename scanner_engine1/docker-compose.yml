@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  # Security Scanner Service
+  scanner-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        INSTALL_NUCLEI: "true"
+    container_name: security-scanner-api
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - API_KEY=${API_KEY:-}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000}
+      - PORT=8000
+    volumes:
+      - scanner-data:/app/data
+      - scanner-temp:/tmp
+    restart: unless-stopped
+    networks:
+      - scanner-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Redis for caching and job queues
+  redis:
+    image: redis:7-alpine
+    container_name: scanner-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    networks:
+      - scanner-network
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Optional: PostgreSQL for storing scan results
+  postgres:
+    image: postgres:15-alpine
+    container_name: scanner-postgres
+    environment:
+      - POSTGRES_DB=scanner_db
+      - POSTGRES_USER=scanner_user
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-changeme}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - scanner-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scanner_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  scanner-data:
+    driver: local
+  scanner-temp:
+    driver: local
+  redis-data:
+    driver: local
+  postgres-data:
+    driver: local
+
+networks:
+  scanner-network:
+    driver: bridge
